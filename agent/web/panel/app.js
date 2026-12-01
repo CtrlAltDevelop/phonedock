@@ -76,6 +76,7 @@
 
   var resizeTimer = null;
   window.addEventListener("resize", function () {
+    applyScaling();
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       send({ type: "metrics", metrics: metrics() });
@@ -105,13 +106,34 @@
       el.dataset.type = w.type;
       el.innerHTML = renderWidget(w);
       el._cfg = w.config || {};
+      el._w = w.w; el._h = w.h;
       if (w.type === "calendar") renderCalendar(el);
       bindWidget(el, w);
       gridEl.appendChild(el);
     });
     renderDots(ps.length);
+    applyScaling();
     updateData();
     tickClock();
+  }
+
+  // Scale each widget's font-size to its allocated box so data shows cleanly at
+  // any grid size. Children size in `em`, so everything scales together.
+  function applyScaling() {
+    if (!layout) return;
+    var rect = gridEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var gap = 10; // keep in sync with --gap
+    var cellW = (rect.width - gap * (layout.cols + 1)) / layout.cols;
+    var cellH = (rect.height - gap * (layout.rows + 1)) / layout.rows;
+    var tiles = gridEl.querySelectorAll(".widget");
+    for (var i = 0; i < tiles.length; i++) {
+      var el = tiles[i];
+      var bw = cellW * el._w + gap * (el._w - 1);
+      var bh = cellH * el._h + gap * (el._h - 1);
+      var fs = Math.max(8, Math.min(bh * 0.17, bw * 0.22, 34));
+      el.style.fontSize = fs.toFixed(1) + "px";
+    }
   }
 
   function renderDots(n) {
