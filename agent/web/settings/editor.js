@@ -110,6 +110,23 @@
   var previewFrame = $("#preview-frame"), previewReady = false;
   var colsInput = $("#cols"), rowsInput = $("#rows"), saveBtn = $("#save-btn");
   var delWidgetBtn = $("#del-widget-btn");
+  var CAT = window.PHONEDOCK_WIDGETS;
+  var wcPanel = $("#widget-config"), wcTitle = $("#wc-title"), wcFields = $("#wc-fields");
+
+  // Build the add-widget picker, grouped by category, from the catalog.
+  (function buildPicker() {
+    var sel = $("#add-type");
+    CAT.categories.forEach(function (cat) {
+      var og = document.createElement("optgroup");
+      og.label = cat;
+      CAT.list.filter(function (w) { return w.cat === cat; }).forEach(function (w) {
+        var o = document.createElement("option");
+        o.value = w.type; o.textContent = w.label;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    });
+  })();
 
   function showEditorEmpty() { editor.hidden = true; layoutEmpty.hidden = false; }
   function markDirty() { dirty = true; saveBtn.disabled = false; }
@@ -199,7 +216,7 @@
     editGrid.innerHTML = "";
     currentPage().widgets.forEach(function (w) {
       var tile = el("div", "eg-tile" + (w === selectedWidget ? " sel" : ""));
-      tile.textContent = w.type;
+      tile.textContent = (CAT.byType[w.type] || {}).label || w.type;
       tile.style.gridColumn = (w.x + 1) + " / span " + w.w;
       tile.style.gridRow = (w.y + 1) + " / span " + w.h;
       var handle = el("span", "eg-handle");
@@ -208,6 +225,61 @@
       editGrid.appendChild(tile);
     });
     delWidgetBtn.disabled = !selectedWidget;
+    renderConfig();
+  }
+
+  // -- per-widget settings form -----------------------------------------
+  function renderConfig() {
+    if (!selectedWidget) { wcPanel.hidden = true; return; }
+    var def = CAT.byType[selectedWidget.type];
+    wcPanel.hidden = false;
+    var lim = sizeLimits(selectedWidget);
+    wcTitle.textContent = (def ? def.label : selectedWidget.type) + " settings" +
+      " · size " + lim.minW + "–" + lim.maxW + " × " + lim.minH + "–" + lim.maxH;
+    wcFields.innerHTML = "";
+    if (!def || !def.fields.length) {
+      wcFields.innerHTML = '<p class="hint">This widget has no options.</p>';
+      return;
+    }
+    selectedWidget.config = selectedWidget.config || {};
+    var cfg = selectedWidget.config;
+    def.fields.forEach(function (f) {
+      if (cfg[f.key] === undefined) cfg[f.key] = Array.isArray(f.default) ? f.default.slice() : f.default;
+      var field = el("div", "field");
+      field.appendChild(el("label", "", f.label));
+      var input;
+      if (f.type === "bool") {
+        input = document.createElement("input"); input.type = "checkbox"; input.checked = !!cfg[f.key];
+        input.onchange = function () { cfg[f.key] = input.checked; markDirty(); pushPreview(); };
+      } else if (f.type === "select") {
+        input = document.createElement("select");
+        f.options.forEach(function (opt) {
+          var o = document.createElement("option"); o.value = opt; o.textContent = opt;
+          if (String(cfg[f.key]) === String(opt)) o.selected = true;
+          input.appendChild(o);
+        });
+        input.onchange = function () { cfg[f.key] = input.value; markDirty(); pushPreview(); };
+      } else if (f.type === "list") {
+        input = document.createElement("textarea");
+        input.rows = 4;
+        input.value = (cfg[f.key] || []).join("\n");
+        input.oninput = function () {
+          cfg[f.key] = input.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+          markDirty(); pushPreview();
+        };
+      } else {
+        input = document.createElement("input");
+        input.type = f.type === "number" ? "number" : "text";
+        if (f.placeholder) input.placeholder = f.placeholder;
+        input.value = cfg[f.key] != null ? cfg[f.key] : "";
+        input.oninput = function () {
+          cfg[f.key] = f.type === "number" ? (parseFloat(input.value) || 0) : input.value;
+          markDirty(); pushPreview();
+        };
+      }
+      field.appendChild(input);
+      wcFields.appendChild(field);
+    });
   }
 
   function cellSize() {
@@ -246,8 +318,9 @@
       var cs = cellSize(), sx = e.clientX, sy = e.clientY, ow = w.w, oh = w.h;
       handle.setPointerCapture(e.pointerId);
       function move(ev) {
-        var nw = clampVal(ow + Math.round((ev.clientX - sx) / cs.cw), 1, layout.cols - w.x);
-        var nh = clampVal(oh + Math.round((ev.clientY - sy) / cs.ch), 1, layout.rows - w.y);
+        var lim = sizeLimits(w);
+        var nw = clampVal(ow + Math.round((ev.clientX - sx) / cs.cw), lim.minW, Math.min(lim.maxW, layout.cols - w.x));
+        var nh = clampVal(oh + Math.round((ev.clientY - sy) / cs.ch), lim.minH, Math.min(lim.maxH, layout.rows - w.y));
         if (nw !== w.w || nh !== w.h) {
           w.w = nw; w.h = nh;
           tile.style.gridColumn = (w.x + 1) + " / span " + w.w;
@@ -266,9 +339,27 @@
 
   function clampVal(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
 
+  // Allowed span range for a widget, from the catalog, capped to the grid.
+  function sizeLimits(w) {
+    var def = CAT.byType[w.type] || {};
+    return {
+      minW: Math.min(def.minW || 1, layout.cols),
+      minH: Math.min(def.minH || 1, layout.rows),
+      maxW: Math.min(def.maxW || layout.cols, layout.cols),
+      maxH: Math.min(def.maxH || layout.rows, layout.rows),
+    };
+  }
+
   $("#add-btn").onclick = function () {
     var type = $("#add-type").value;
-    var w = { id: uuid(), type: type, x: 0, y: 0, w: Math.min(2, layout.cols), h: 1, config: {} };
+    var def = CAT.byType[type] || { w: 2, h: 1 };
+    var lim = sizeLimits({ type: type });
+    var w = {
+      id: uuid(), type: type, x: 0, y: 0,
+      w: clampVal(def.w || 2, lim.minW, lim.maxW),
+      h: clampVal(def.h || 1, lim.minH, lim.maxH),
+      config: CAT.defaults(type),
+    };
     currentPage().widgets.push(w);
     selectedWidget = w;
     markDirty(); renderEditGrid(); pushPreview();
@@ -293,8 +384,11 @@
   function clampWidgets() {
     layout.pages.forEach(function (p) {
       p.widgets.forEach(function (w) {
-        w.w = Math.min(w.w, layout.cols); w.h = Math.min(w.h, layout.rows);
-        w.x = Math.min(w.x, layout.cols - w.w); w.y = Math.min(w.y, layout.rows - w.h);
+        var lim = sizeLimits(w);
+        w.w = clampVal(w.w, lim.minW, lim.maxW);
+        w.h = clampVal(w.h, lim.minH, lim.maxH);
+        w.x = Math.max(0, Math.min(w.x, layout.cols - w.w));
+        w.y = Math.max(0, Math.min(w.y, layout.rows - w.h));
       });
     });
   }
