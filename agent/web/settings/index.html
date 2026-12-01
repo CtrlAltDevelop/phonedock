@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneDock Settings</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">PD</div>
+    <h1>PhoneDock</h1>
+    <span class="ver">agent</span>
+  </div>
+  <span class="pill" id="conn-pill"><i></i><span id="conn-text">0 devices</span></span>
+  <div class="spacer"></div>
+  <button class="btn" id="open-panel">Open panel</button>
+</header>
+
+<div class="layout">
+  <nav aria-label="Settings">
+    <a href="#devices" class="on" data-target="devices">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg>
+      Devices
+    </a>
+    <a href="#layout" data-target="layout">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Layout
+    </a>
+    <a href="#general" data-target="general">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.5 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3 14.6a1.65 1.65 0 0 0-1.17-1.5H1a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 2.6 7.5"/></svg>
+      General
+    </a>
+  </nav>
+
+  <main>
+    <!-- Devices -->
+    <section id="devices" class="on">
+      <h2>Devices</h2>
+      <p class="lead">Phones and tablets paired with this computer. Approve a device to let it show your panel, then open Layout to arrange its widgets.</p>
+      <div id="devices-list" class="cards"></div>
+      <div class="card empty" id="no-devices">
+        <p>No devices yet.</p>
+        <p class="hint">Open the PhoneDock app on a phone or tablet on this Wi-Fi and tap this computer to pair.</p>
+      </div>
+    </section>
+
+    <!-- Layout -->
+    <section id="layout">
+      <h2>Layout</h2>
+      <p class="lead">Each device gets its own layout sized to its screen. Pick a device, arrange widgets on the grid and save.</p>
+      <div class="card" id="layout-empty">
+        <p class="hint">Select a device in the <a href="#devices" data-target="devices" class="navlink">Devices</a> tab and click “Edit layout”.</p>
+      </div>
+      <div id="editor" hidden>
+        <div class="card">
+          <div class="editor-head">
+            <div>
+              <h3 id="editor-title">Layout</h3>
+              <span class="hint" id="editor-meta"></span>
+            </div>
+            <div class="spacer"></div>
+            <button class="btn primary" id="save-btn" disabled>Save</button>
+          </div>
+          <div class="page-tabs" id="page-tabs"></div>
+        </div>
+        <div class="editor-body">
+          <div class="card">
+            <div class="editor-head">
+              <h3>Edit grid</h3>
+              <div class="spacer"></div>
+              <span class="hint">Drag to move · drag corner to resize</span>
+            </div>
+            <div class="edit-wrap"><div id="edit-grid" class="edit-grid"></div></div>
+            <div class="toolbar">
+              <select id="add-type">
+                <option value="clock">Clock</option>
+                <option value="system">System</option>
+                <option value="weather">Weather</option>
+                <option value="nowplaying">Now Playing</option>
+                <option value="controls">Controls</option>
+              </select>
+              <button class="btn" id="add-btn">+ Add widget</button>
+              <div class="spacer"></div>
+              <button class="btn sm danger" id="del-widget-btn" disabled>Remove selected</button>
+            </div>
+            <div class="field grid-size">
+              <label>Grid size (columns × rows)</label>
+              <div class="row">
+                <input type="number" id="cols" min="1" max="12"> ×
+                <input type="number" id="rows" min="1" max="12">
+              </div>
+            </div>
+          </div>
+          <div class="card preview-card">
+            <h3>Live preview</h3>
+            <p class="hint">Real widgets with live data, reflecting unsaved edits.</p>
+            <div class="preview-wrap"><iframe id="preview-frame" class="preview-frame" title="Live preview"></iframe></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- General -->
+    <section id="general">
+      <h2>General</h2>
+      <p class="lead">Settings shared by all devices.</p>
+      <div class="card">
+        <h3>Weather</h3>
+        <p class="hint">Coordinates used by the weather widget (open-meteo). Find yours on a map.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="w-lat">Latitude</label>
+            <input type="number" id="w-lat" step="0.0001" placeholder="35.70">
+          </div>
+          <div class="field">
+            <label for="w-lon">Longitude</label>
+            <input type="number" id="w-lon" step="0.0001" placeholder="51.40">
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="settings-save">Save settings</button>
+          <span id="settings-status" class="hint"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Server</h3>
+        <div class="field"><label>Panel URL</label><code id="panel-url"></code></div>
+        <div class="field"><label>Settings URL</label><code id="settings-url"></code></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/shared/catalog.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
