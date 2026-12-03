@@ -26,8 +26,21 @@
     };
   }
 
-  function setStatus(text) {
-    statusEl.textContent = text;
+  // Glass status card; `busy` adds a spinner for transient states.
+  function setStatus(text, busy) {
+    statusEl.innerHTML = "";
+    var card = document.createElement("div");
+    card.className = "status-card";
+    if (busy) {
+      var sp = document.createElement("i");
+      sp.className = "spin";
+      card.appendChild(sp);
+    }
+    var msg = document.createElement("div");
+    msg.className = "msg";
+    msg.textContent = text;
+    card.appendChild(msg);
+    statusEl.appendChild(card);
     statusEl.hidden = false;
     gridEl.hidden = true;
     dotsEl.hidden = true;
@@ -44,14 +57,14 @@
     ws = new WebSocket(url);
 
     ws.onopen = function () {
-      setStatus("Waiting for approval…");
+      setStatus("Waiting for approval…", true);
       send({ type: "metrics", metrics: metrics() });
     };
     ws.onmessage = function (ev) {
       var msg = JSON.parse(ev.data);
       if (msg.type === "layout") {
         if (!msg.approved) {
-          setStatus("Waiting for approval on the computer…");
+          setStatus("Waiting for approval on the computer…", true);
           return;
         }
         layout = msg.layout;
@@ -64,7 +77,7 @@
       }
     };
     ws.onclose = function () {
-      setStatus("Disconnected. Reconnecting…");
+      setStatus("Disconnected. Reconnecting…", true);
       setTimeout(connect, 2000);
     };
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
@@ -95,8 +108,8 @@
     if (activePage < 0) activePage = 0;
     statusEl.hidden = true;
     gridEl.hidden = false;
-    gridEl.style.gridTemplateColumns = "repeat(" + layout.cols + ", 1fr)";
-    gridEl.style.gridTemplateRows = "repeat(" + layout.rows + ", 1fr)";
+    gridEl.style.gridTemplateColumns = "repeat(" + layout.cols + ", minmax(0, 1fr))";
+    gridEl.style.gridTemplateRows = "repeat(" + layout.rows + ", minmax(0, 1fr))";
     gridEl.innerHTML = "";
     (ps[activePage].widgets || []).forEach(function (w) {
       var el = document.createElement("div");
@@ -117,28 +130,58 @@
     tickClock();
   }
 
-  // Scale each widget's font-size to its allocated box so data shows cleanly at
-  // any grid size. Children size in `em`, so everything scales together.
+  // Scale each widget's font-size to its allocated box, then shrink until the
+  // content fits (no clipping). Children size in `em`, so everything scales
+  // together. Measures the tile itself, so padding/safe-areas need no maths.
+  var MIN_FONT = 7;
+
+  // True when a tile's content spills out of its padded box. The tile's own
+  // scrollWidth ignores overflow that lands inside its padding, so check the
+  // direct children against the content box and every descendant for its own
+  // overflow (ellipsised text is intentional and skipped).
+  function overflows(el) {
+    var cs = window.getComputedStyle(el);
+    var top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0;
+    var kids = el.children, i;
+    for (i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (!k.offsetHeight) continue; // display:none
+      if (k.offsetTop < top - 1 || k.offsetTop + k.offsetHeight > el.clientHeight - bottom + 1) return true;
+    }
+    var all = el.getElementsByTagName("*");
+    for (i = 0; i < all.length; i++) {
+      var d = all[i], dcs = window.getComputedStyle(d);
+      if (dcs.textOverflow === "ellipsis") continue;
+      // glyph ascent/descent can exceed line-height a little: text leaves get a
+      // fraction of their own font size of vertical slack, containers get 1px
+      var slack = d.children.length ? 1 : (parseFloat(dcs.fontSize) || 0) * 0.3;
+      if (d.scrollWidth > d.clientWidth + 1 || d.scrollHeight > d.clientHeight + slack) return true;
+    }
+    return false;
+  }
+
   function applyScaling() {
     if (!layout) return;
-    var rect = gridEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    var gap = 10; // keep in sync with --gap
-    var cellW = (rect.width - gap * (layout.cols + 1)) / layout.cols;
-    var cellH = (rect.height - gap * (layout.rows + 1)) / layout.rows;
     var tiles = gridEl.querySelectorAll(".widget");
     for (var i = 0; i < tiles.length; i++) {
       var el = tiles[i];
-      var bw = cellW * el._w + gap * (el._w - 1);
-      var bh = cellH * el._h + gap * (el._h - 1);
-      var fs = Math.max(8, Math.min(bh * 0.17, bw * 0.22, 34));
+      var bw = el.clientWidth, bh = el.clientHeight;
+      if (!bw || !bh) continue;
+      // short tiles switch to a side-by-side layout (see .compact in style.css)
+      el.classList.toggle("compact", bh < 110);
+      var fs = Math.max(MIN_FONT, Math.min(bh * 0.16, bw * 0.13, 26));
       el.style.fontSize = fs.toFixed(1) + "px";
+      while (fs > MIN_FONT && overflows(el)) {
+        fs -= 0.5;
+        el.style.fontSize = fs.toFixed(1) + "px";
+      }
     }
   }
 
   function renderDots(n) {
     dotsEl.innerHTML = "";
     dotsEl.hidden = n <= 1;
+    gridEl.classList.toggle("has-dots", n > 1);
     for (var i = 0; i < n; i++) {
       var d = document.createElement("span");
       d.className = "dot" + (i === activePage ? " on" : "");
@@ -432,6 +475,11 @@
     if (n < 1048576) return (n / 1024).toFixed(0) + " KB/s";
     return (n / 1048576).toFixed(1) + " MB/s";
   }
+  // Short form for the combined net row ("423K", "1.2M") so it stays on one line.
+  function fmtBytesShort(n) {
+    if (n < 1048576) return (n / 1024).toFixed(0) + "K";
+    return (n / 1048576).toFixed(1) + "M";
+  }
   function fmtUptime(s) {
     var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
     if (d) return d + "d " + h + "h";
@@ -446,13 +494,16 @@
       document.querySelectorAll(sel).forEach(function (e) { e.textContent = val; });
     }
     function bar(sel, pct) {
-      document.querySelectorAll(sel).forEach(function (e) { e.style.width = pct + "%"; });
+      document.querySelectorAll(sel).forEach(function (e) {
+        e.style.width = pct + "%";
+        e.classList.toggle("hot", pct >= 85);
+      });
     }
     if (s.available) {
       set("[data-cpu]", Math.round(s.cpu) + "%"); bar("[data-bar-cpu]", s.cpu);
       set("[data-ram]", Math.round(s.ram.percent) + "%"); bar("[data-bar-ram]", s.ram.percent);
       set("[data-disk]", Math.round(s.disk.percent) + "%"); bar("[data-bar-disk]", s.disk.percent);
-      set("[data-net]", "↓" + fmtBytes(s.net.down) + "  ↑" + fmtBytes(s.net.up));
+      set("[data-net]", "↓" + fmtBytesShort(s.net.down) + " ↑" + fmtBytesShort(s.net.up));
       set("[data-net-down]", fmtBytes(s.net.down));
       set("[data-net-up]", fmtBytes(s.net.up));
       set("[data-uptime]", fmtUptime(s.uptime || 0));
@@ -494,6 +545,17 @@
       if (wx.humidity != null) set("[data-humidity]", Math.round(wx.humidity) + "%");
       if (wx.tmin != null && wx.tmax != null) set("[data-minmax]", Math.round(wx.tmin) + "° / " + Math.round(wx.tmax) + "°");
     }
+    refitSoon();
+  }
+
+  // Live values change text length after the first fit (placeholders are "—"),
+  // so re-fit now and then, throttled to avoid layout churn.
+  var lastFit = 0;
+  function refitSoon() {
+    var now = Date.now();
+    if (now - lastFit < 2500) return;
+    lastFit = now;
+    applyScaling();
   }
 
   function tickClock() {
@@ -561,7 +623,7 @@
     }
     pollStats();
     setInterval(pollStats, 2000);
-    setStatus("Waiting for layout…");
+    setStatus("Waiting for layout…", true);
     if (window.parent !== window) window.parent.postMessage({ type: "preview-ready" }, "*");
   } else {
     connect();
