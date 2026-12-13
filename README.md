@@ -30,7 +30,7 @@ Flutter client, iOS support, and layouts that adapt per device.
 
 ## Supported versions
 
-- **Android 5.0 (API 21)+** and **iOS 12+** — the practical floor for current
+- **Android 7.0 (API 24)+** and **iOS 12+** — the practical floor for current
   Flutter. Android 4 / iOS 11 are not supported by modern Flutter.
 - Desktop agent runs on **macOS, Windows and Linux** (Python 3.12+).
 
