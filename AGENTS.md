@@ -44,3 +44,14 @@ attribution).
   with the CHANGELOG section as notes. A merge without a version bump does
   nothing. Never create tags by hand.
 - Pages (`pages.yml`) publishes `site/` on push to `main`.
+
+### Release signing
+- The release APK is signed in `release.yml` through the `release` GitHub
+  Environment (deployment branches: `main` only). Its secrets:
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`. Never put them on the repository, and never commit a
+  `.jks` or `key.properties` (both are git-ignored).
+- `app/android/app/build.gradle.kts` signs with `android/key.properties` when
+  it exists, else with the debug key, so local and PR builds need no secrets.
+- Losing the upload key means future releases cannot update installed apps.
+  Keep a backup of the `.jks` and its passwords outside GitHub.

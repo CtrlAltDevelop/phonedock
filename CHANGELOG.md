@@ -5,6 +5,13 @@ All notable changes to PhoneDock are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Release APKs are signed with the project's upload key instead of the debug
+  key. Anyone who installed the 0.1.0 debug-signed APK must uninstall it first.
+
 ## [0.1.0] — 2026-12-15
 
 First release.
