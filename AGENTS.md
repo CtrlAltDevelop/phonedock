@@ -13,7 +13,7 @@ attribution).
 - `agent/web/settings/` — desktop layout editor.
 
 ## Conventions
-- Min Android API 24, min iOS 12. Do not raise these without asking.
+- Min Android API 24, min iOS 15 (the project's deployment target). Do not raise these without asking.
 - Panel JS must stay plain ES5-compatible (old Android WebViews); no build step.
 - The phone↔agent protocol is JSON over websocket. Document new message
   `type`s in `server.py`.

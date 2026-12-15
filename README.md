@@ -30,8 +30,8 @@ Flutter client, iOS support, and layouts that adapt per device.
 
 ## Supported versions
 
-- **Android 7.0 (API 24)+** and **iOS 12+** — the practical floor for current
-  Flutter. Android 4 / iOS 11 are not supported by modern Flutter.
+- **Android 7.0 (API 24)+** and **iOS 15+** — the project's deployment target.
+  Android 4 / iOS 14 and older are not supported.
 - Desktop agent runs on **macOS, Windows and Linux** (Python 3.12+).
 
 ## Quick start
@@ -56,6 +56,14 @@ cd app
 flutter pub get
 flutter run                                   # on a connected device/simulator
 ```
+
+Or install a release build from the [Releases](../../releases) page:
+
+- **Android:** download `phonedock-X.Y.Z.apk` on the phone and open it.
+- **iOS:** `phonedock-X.Y.Z-unsigned.ipa` is not signed, so iOS will not install it
+  directly. Sign and install it from a Mac or Windows PC with
+  [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) and your own
+  Apple ID. With a free account the app stops opening after 7 days; install it again.
 
 The app scans for agents via mDNS. Tap your computer to pair (or use
 **Connect by address** with `host:port`). The new device appears in the
