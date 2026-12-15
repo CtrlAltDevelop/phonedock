@@ -51,6 +51,9 @@ attribution).
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`. Never put them on the repository, and never commit a
   `.jks` or `key.properties` (both are git-ignored).
+- Local keystore: `app/android/app/upload-keystore.jks` with
+  `app/android/key.properties` (copy `key.properties.example`). Both are
+  git-ignored; check with `git check-ignore -v` before any commit.
 - `app/android/app/build.gradle.kts` signs with `android/key.properties` when
   it exists, else with the debug key, so local and PR builds need no secrets.
 - Losing the upload key means future releases cannot update installed apps.
