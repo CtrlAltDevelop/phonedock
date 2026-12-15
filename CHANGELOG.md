@@ -7,6 +7,13 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-15
+
+### Added
+
+- Local release signing through `android/key.properties`
+  (see `key.properties.example`); builds without it use the debug key.
+
 ### Changed
 
 - Release APKs are signed with the project's upload key instead of the debug
@@ -51,4 +58,5 @@ First release.
 - Traffic is plain HTTP and websocket on the local network. TLS with a pinned
   certificate and QR pairing are planned; use trusted networks only.
 
+[0.1.1]: https://github.com/CtrlAltDevelop/phonedock/releases/tag/v0.1.1
 [0.1.0]: https://github.com/CtrlAltDevelop/phonedock/releases/tag/v0.1.0
