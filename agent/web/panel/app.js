@@ -7,6 +7,7 @@
   var q = new URLSearchParams(location.search);
   var device = q.get("device");
   var token = q.get("token");
+  var fromQuery = !!(device && token); // the Flutter app passes credentials in the URL
   var preview = q.get("preview") === "1";
   var statusEl = document.getElementById("status");
   var gridEl = document.getElementById("grid");
@@ -46,11 +47,100 @@
     dotsEl.hidden = true;
   }
 
-  function connect() {
-    if (!device || !token) {
-      setStatus("Not paired. Open PhoneDock to pair this device.");
-      return;
+  // Browser pairing: a page opened straight in a browser has no credentials, so
+  // it registers itself with the agent and keeps them in localStorage.
+  var STORE_KEY = "phonedock.pair";
+
+  function loadPair() {
+    try {
+      var p = JSON.parse(localStorage.getItem(STORE_KEY));
+      return p && p.device && p.token ? p : null;
+    } catch (e) { return null; }
+  }
+  function savePair(p) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
+  }
+  function clearPair() {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  }
+
+  function isStandalone() {
+    return window.navigator.standalone === true ||
+      (!!window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+  }
+
+  // iPhone Safari has no Fullscreen API; there only "Add to Home Screen" works.
+  function fullscreenRequest() {
+    var el = document.documentElement;
+    return el.requestFullscreen || el.webkitRequestFullscreen || null;
+  }
+  function enterFullscreen() {
+    var req = fullscreenRequest();
+    if (!req) return;
+    try {
+      var r = req.call(document.documentElement);
+      if (r && r.catch) r.catch(function () {});
+    } catch (e) {}
+  }
+
+  function deviceName() {
+    var ua = navigator.userAgent;
+    if (/iPhone|iPod/.test(ua)) return "iPhone (web)";
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad (web)";
+    if (/Android/.test(ua)) return "Android (web)";
+    return "Browser";
+  }
+
+  function showStart(note) {
+    statusEl.innerHTML = "";
+    var card = document.createElement("div");
+    card.className = "status-card";
+    var msg = document.createElement("div");
+    msg.className = "msg";
+    msg.textContent = note || "Connect this screen to your computer";
+    card.appendChild(msg);
+    var btn = document.createElement("button");
+    btn.className = "start-btn";
+    btn.textContent = "Connect";
+    btn.onclick = function () {
+      enterFullscreen(); // needs this tap as its user gesture
+      startPairing();
+    };
+    card.appendChild(btn);
+    if (!isStandalone() && !fullscreenRequest()) {
+      var hint = document.createElement("div");
+      hint.className = "hint";
+      hint.textContent = "For full screen on iPhone: tap Share, then Add to Home Screen, and open PhoneDock from the home screen.";
+      card.appendChild(hint);
     }
+    statusEl.appendChild(card);
+    statusEl.hidden = false;
+    gridEl.hidden = true;
+    dotsEl.hidden = true;
+  }
+
+  function startPairing() {
+    if (device && token) { connect(); return; }
+    setStatus("Pairing…", true);
+    fetch("/api/pair", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: deviceName(), metrics: metrics() }),
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (p) {
+      device = p.id; token = p.token;
+      savePair({ device: device, token: token });
+      connect();
+    }).catch(function () {
+      setStatus("Could not reach the computer.");
+      setTimeout(function () { showStart("Could not reach the computer. Try again."); }, 2500);
+    });
+  }
+
+  function connect() {
+    if (!device || !token) { showStart(); return; }
     var proto = location.protocol === "https:" ? "wss" : "ws";
     var url = proto + "://" + location.host + "/ws?device=" +
       encodeURIComponent(device) + "&token=" + encodeURIComponent(token);
@@ -73,6 +163,12 @@
         lastStats = msg;
         updateData();
       } else if (msg.type === "error") {
+        if (msg.reason === "unauthorized" && !fromQuery) {
+          // The computer forgot this device: drop the credentials and pair again.
+          clearPair();
+          device = null; token = null;
+          return;
+        }
         setStatus("Connection rejected (" + msg.reason + ")");
       }
     };
@@ -626,6 +722,12 @@
     setStatus("Waiting for layout…", true);
     if (window.parent !== window) window.parent.postMessage({ type: "preview-ready" }, "*");
   } else {
-    connect();
+    if (!fromQuery) {
+      var saved = loadPair();
+      if (saved) { device = saved.device; token = saved.token; }
+    }
+    // Opened from the home screen or by the app: connect at once. In a plain
+    // browser tab wait for a tap, which is what allows requesting full screen.
+    if (fromQuery || isStandalone()) startPairing(); else showStart();
   }
 })();

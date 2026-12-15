@@ -484,3 +484,18 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
 }
+
+/* Start screen: the tap that connects and requests full screen. */
+.start-btn {
+  margin-top: 14px;
+  padding: 14px 36px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: var(--shadow), var(--sheen);
+}
+.start-btn:active { transform: scale(0.97); }
+.status-card .hint { margin-top: 12px; font-size: 0.85em; color: var(--muted); max-width: 28em; }
