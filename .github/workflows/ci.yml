@@ -1,69 +1,56 @@
 name: CI
 
+# Runs for pull requests into main, and is called by release.yml after a merge.
 on:
-  push:
-    branches: [main, develop]
   pull_request:
+    branches: [main]
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   agent:
-    name: Agent tests (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.15"]
-    defaults:
-      run:
-        working-directory: agent
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-          allow-prereleases: true
-          cache: pip
-          cache-dependency-path: agent/requirements*.txt
-      - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m pytest --cov=phonedock_agent --cov-report=term-missing --cov-fail-under=80
+    name: Agent
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
+    permissions:
+      contents: read
+    with:
+      working-directory: agent
+      python-version: "3.15"
+      install: uv venv && uv pip install -r requirements.txt -r requirements-dev.txt
+      test-command: uv run --no-sync pytest --cov=phonedock_agent --cov-fail-under=80
 
   app:
-    name: App analyze and test
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.3
-          cache: true
-      - run: flutter pub get
-      # Flutter 3.50 reports an expected material.dart deprecation as an info.
-      - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+    name: App
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1.2.2
+    permissions:
+      contents: read
+    with:
+      working-directory: app
+      flutter-version: "3.50.3"
+      # Reviewers can install the change without a local toolchain.
+      build: true
+      sign: false
+      artifact-name: phonedock-apk
 
   site:
-    name: Landing page checks
+    name: Site and panel JS
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax-check the scene script
-        run: node --check site/scene.js
-      - name: Panel JS stays plain ES5-friendly files that parse
+      - name: Syntax-check the landing scene and the phone/desktop web UI
         run: |
-          for f in agent/web/panel/app.js agent/web/settings/editor.js agent/web/shared/catalog.js; do
+          for f in site/scene.js agent/web/panel/app.js agent/web/settings/editor.js agent/web/shared/catalog.js; do
             node --check "$f"
           done
