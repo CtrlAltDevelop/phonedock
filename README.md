@@ -30,8 +30,8 @@ Flutter client, iOS support, and layouts that adapt per device.
 
 ## Supported versions
 
-- **Android 7.0 (API 24)+** and **iOS 12+** — the practical floor for current
-  Flutter. Android 4 / iOS 11 are not supported by modern Flutter.
+- **Android 7.0 (API 24)+** and **iOS 15+** — the project's deployment target.
+  Android 4 / iOS 14 and older are not supported.
 - Desktop agent runs on **macOS, Windows and Linux** (Python 3.12+).
 
 ## Quick start
@@ -56,6 +56,26 @@ cd app
 flutter pub get
 flutter run                                   # on a connected device/simulator
 ```
+
+Or install a release build from the [Releases](../../releases) page:
+
+- **Android:** download `phonedock-X.Y.Z.apk` on the phone and open it.
+- **iOS:** `phonedock-X.Y.Z-unsigned.ipa` is not signed, so iOS will not install it
+  directly. Sign and install it from a Mac or Windows PC with
+  [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) and your own
+  Apple ID. With a free account the app stops opening after 7 days; install it again.
+
+### Or use the browser (iPhone, iPad, anything)
+
+No install needed: with the agent running, open `http://<computer-ip>:8766/` in the
+phone's browser and tap **Connect**. The device appears in settings as unapproved;
+click **Approve**. The browser remembers the pairing.
+
+- **Full screen:** iPad, Android and desktop browsers go full screen on that tap.
+  iPhone Safari cannot, so tap Share, then **Add to Home Screen**, and open PhoneDock
+  from the home screen: it starts full screen and connects by itself. Pair from the
+  home-screen icon itself, because it keeps its own storage, separate from Safari.
+- The agent speaks plain HTTP, so use it on a trusted network only.
 
 The app scans for agents via mDNS. Tap your computer to pair (or use
 **Connect by address** with `host:port`). The new device appears in the

@@ -1,16 +1,22 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
+    assignees:
+      - CtrlAltDevelop
     directory: "/"
     target-branch: develop
     schedule:
       interval: weekly
   - package-ecosystem: pip
+    assignees:
+      - CtrlAltDevelop
     directory: "/agent"
     target-branch: develop
     schedule:
       interval: weekly
   - package-ecosystem: pub
+    assignees:
+      - CtrlAltDevelop
     directory: "/app"
     target-branch: develop
     schedule:

@@ -1,6 +1,7 @@
 # After a pull request is merged into main: if the version in app/pubspec.yaml
 # has no tag yet, run CI again, build the APK, then tag vX.Y.Z and publish a
-# GitHub release with the CHANGELOG section as its notes.
+# GitHub release with the CHANGELOG section as its notes. The iOS IPA is built
+# by ci.yml and attached unsigned.
 # A merge that does not bump the version does nothing.
 
 name: Release
@@ -78,10 +79,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: phonedock-release-apk
           path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: phonedock-ios-ipa
+          path: dist-ios
       - name: Prepare assets and notes
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -89,12 +94,17 @@ jobs:
           APK="$(find dist -name app-release.apk | head -n1)"
           [ -n "$APK" ] || { echo "::error::APK artifact is missing"; exit 1; }
           mv "$APK" "dist/phonedock-$VERSION.apk"
+          IPA="$(find dist-ios -name '*.ipa' | head -n1)"
+          [ -n "$IPA" ] || { echo "::error::IPA artifact is missing"; exit 1; }
+          mv "$IPA" "dist/phonedock-$VERSION-unsigned.ipa"
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" { on = 1; next } on && /^(## |\[[0-9])/ { exit } on { print }' CHANGELOG.md > RELEASE_NOTES.md
           [ -s RELEASE_NOTES.md ] || { echo "::error::Empty release notes for $VERSION"; exit 1; }
           cat >> RELEASE_NOTES.md <<'NOTES'
 
           ### Install
           The APK is signed with the project's upload key. Allow installs from this source on Android 7.0+.
+          The iOS IPA is **unsigned**: iOS will not install it directly. Sign and install it
+          with your own Apple ID using Sideloadly or AltStore (a free account lasts 7 days).
           Run the desktop agent from the source tree; see the README quick start.
           NOTES
       - name: Create tag and release
@@ -103,6 +113,6 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           PRE=""; case "$VERSION" in *-*) PRE="--prerelease";; esac
-          gh release create "v$VERSION" "dist/phonedock-$VERSION.apk" \
+          gh release create "v$VERSION" "dist/phonedock-$VERSION.apk" "dist/phonedock-$VERSION-unsigned.ipa" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "PhoneDock $VERSION" --notes-file RELEASE_NOTES.md $PRE
