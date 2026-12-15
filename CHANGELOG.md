@@ -11,6 +11,9 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Web client for iOS and any browser: open the agent's address, tap **Connect** to
+  pair and go full screen. On iPhone, add it to the Home Screen for true full
+  screen (web app manifest, icons and iOS web-app meta tags). Not tested on a device.
 - Unsigned iOS IPA (`phonedock-X.Y.Z-unsigned.ipa`) built in CI and attached to
   each release. It must be re-signed with your own Apple ID (Sideloadly or
   AltStore) before it installs. Not tested on a device.

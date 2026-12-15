@@ -65,6 +65,18 @@ Or install a release build from the [Releases](../../releases) page:
   [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) and your own
   Apple ID. With a free account the app stops opening after 7 days; install it again.
 
+### Or use the browser (iPhone, iPad, anything)
+
+No install needed: with the agent running, open `http://<computer-ip>:8766/` in the
+phone's browser and tap **Connect**. The device appears in settings as unapproved;
+click **Approve**. The browser remembers the pairing.
+
+- **Full screen:** iPad, Android and desktop browsers go full screen on that tap.
+  iPhone Safari cannot, so tap Share, then **Add to Home Screen**, and open PhoneDock
+  from the home screen: it starts full screen and connects by itself. Pair from the
+  home-screen icon itself, because it keeps its own storage, separate from Safari.
+- The agent speaks plain HTTP, so use it on a trusted network only.
+
 The app scans for agents via mDNS. Tap your computer to pair (or use
 **Connect by address** with `host:port`). The new device appears in the
 settings page as **unapproved** — click **Approve**, then **Edit layout** to
