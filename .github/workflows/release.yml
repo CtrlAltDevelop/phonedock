@@ -57,12 +57,15 @@ jobs:
     uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1.2.2
     permissions:
       contents: read
+    # The upload key lives as secrets on the `release` environment, which only
+    # main can use. See AGENTS.md → Releases.
+    secrets: inherit
     with:
       working-directory: app
       flutter-version: "3.50.3"
-      # Debug-signed: no upload key is configured yet. Users sideload it.
       build: true
-      sign: false
+      sign: true
+      environment: release
       artifact-name: phonedock-release-apk
 
   release:
@@ -91,7 +94,7 @@ jobs:
           cat >> RELEASE_NOTES.md <<'NOTES'
 
           ### Install
-          The APK is debug-signed (no upload key yet). Allow installs from this source on Android 7.0+.
+          The APK is signed with the project's upload key. Allow installs from this source on Android 7.0+.
           Run the desktop agent from the source tree; see the README quick start.
           NOTES
       - name: Create tag and release

@@ -20,3 +20,10 @@ app/.idea/
 # Tests
 agent/.pytest_cache/
 agent/.coverage
+
+# Android signing: never commit keys or passwords
+app/android/key.properties
+app/android/app/*.jks
+app/android/app/*.keystore
+*.jks
+*.keystore

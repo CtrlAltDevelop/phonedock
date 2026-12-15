@@ -1,0 +1,6 @@
+# Copy to key.properties (git-ignored) to sign release builds locally.
+# CI writes its own key.properties from the `release` environment secrets.
+storeFile=upload-keystore.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME
