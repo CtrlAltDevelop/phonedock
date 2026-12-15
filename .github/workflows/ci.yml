@@ -1,0 +1,56 @@
+name: CI
+
+# Runs for pull requests into main, and is called by release.yml after a merge.
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  agent:
+    name: Agent
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
+    permissions:
+      contents: read
+    with:
+      working-directory: agent
+      python-version: "3.15"
+      install: uv venv && uv pip install -r requirements.txt -r requirements-dev.txt
+      test-command: uv run --no-sync pytest --cov=phonedock_agent --cov-fail-under=80
+
+  app:
+    name: App
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1.2.2
+    permissions:
+      contents: read
+    with:
+      working-directory: app
+      flutter-version: "3.50.3"
+      # Reviewers can install the change without a local toolchain.
+      build: true
+      sign: false
+      artifact-name: phonedock-apk
+
+  site:
+    name: Site and panel JS
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check the landing scene and the phone/desktop web UI
+        run: |
+          for f in site/scene.js agent/web/panel/app.js agent/web/settings/editor.js agent/web/shared/catalog.js; do
+            node --check "$f"
+          done
