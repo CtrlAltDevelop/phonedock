@@ -7,6 +7,18 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-15
+
+### Added
+
+- Unsigned iOS IPA (`phonedock-X.Y.Z-unsigned.ipa`) built in CI and attached to
+  each release. It must be re-signed with your own Apple ID (Sideloadly or
+  AltStore) before it installs. Not tested on a device.
+
+### Changed
+
+- The supported iOS floor is documented as 15, matching the project's deployment target.
+
 ## [0.1.1] — 2026-12-15
 
 ### Added
@@ -58,5 +70,6 @@ First release.
 - Traffic is plain HTTP and websocket on the local network. TLS with a pinned
   certificate and QR pairing are planned; use trusted networks only.
 
+[0.1.2]: https://github.com/CtrlAltDevelop/phonedock/releases/tag/v0.1.2
 [0.1.1]: https://github.com/CtrlAltDevelop/phonedock/releases/tag/v0.1.1
 [0.1.0]: https://github.com/CtrlAltDevelop/phonedock/releases/tag/v0.1.0
