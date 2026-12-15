@@ -16,3 +16,7 @@ app/.idea/
 
 # OS
 .DS_Store
+
+# Tests
+agent/.pytest_cache/
+agent/.coverage
