@@ -28,7 +28,19 @@ attribution).
 - App run: `cd app && flutter run`
 
 ## Checks before PR
-- `pytest` and `flutter test` pass (CI runs both, plus `flutter analyze --no-fatal-infos`).
-- `flutter analyze` clean (the `material.dart` deprecation info from Flutter
-  3.50 is expected).
+- `pytest` and `flutter test` pass (CI runs both, plus `flutter analyze`).
+- `flutter analyze` clean. Import `package:material_ui/material_ui.dart`, not
+  `flutter/material.dart` (deprecated since Flutter 3.47).
 - Agent starts and `/panel/`, `/settings/`, `/api/*` respond.
+
+## Releases
+- CI (`ci.yml`) and the APK build call the shared workflows in
+  `CtrlAltDevelop/ci-workflows`; pin a tag, never a branch.
+- To release: bump `version:` in `app/pubspec.yaml` and `__version__` in
+  `agent/phonedock_agent/__init__.py` to the same value, and add a
+  `## [X.Y.Z]` section to `CHANGELOG.md`. Merge to `main` through a PR.
+- `release.yml` runs on push to `main`. If `vX.Y.Z` has no tag yet it re-runs
+  CI, builds the APK, tags the merge commit and publishes the GitHub release
+  with the CHANGELOG section as notes. A merge without a version bump does
+  nothing. Never create tags by hand.
+- Pages (`pages.yml`) publishes `site/` on push to `main`.

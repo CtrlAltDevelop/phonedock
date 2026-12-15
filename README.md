@@ -102,11 +102,12 @@ app/                       Flutter client (Android + iOS)
 
 ```bash
 cd agent && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest --cov=phonedock_agent
-cd app && flutter analyze --no-fatal-infos && flutter test
+cd app && flutter analyze && flutter test
 ```
 
 The landing page lives in `site/` (static, three.js scene) and is published to
-GitHub Pages by `.github/workflows/pages.yml`.
+GitHub Pages by `.github/workflows/pages.yml`. Releases are described in
+[CHANGELOG.md](CHANGELOG.md); each one ships a sideloadable Android APK.
 
 ## Security notes
 
