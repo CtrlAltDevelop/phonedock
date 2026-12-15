@@ -98,6 +98,16 @@ app/                       Flutter client (Android + iOS)
   lib/main.dart            discovery, pairing, WebView panel
 ```
 
+## Development
+
+```bash
+cd agent && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest --cov=phonedock_agent
+cd app && flutter analyze --no-fatal-infos && flutter test
+```
+
+The landing page lives in `site/` (static, three.js scene) and is published to
+GitHub Pages by `.github/workflows/pages.yml`.
+
 ## Security notes
 
 - The agent binds `0.0.0.0:8766` so phones on the LAN can reach it. Each device

@@ -21,10 +21,14 @@ attribution).
 
 ## Commands
 - Agent: `cd agent && .venv/bin/python -m phonedock_agent`
+- Agent tests: `cd agent && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest --cov=phonedock_agent` (CI requires 80%)
 - App analyze: `cd app && flutter analyze`
+- App tests: `cd app && flutter test`
+- Landing page: static files in `site/`; preview with `python3 -m http.server --directory site`. Deployed by `.github/workflows/pages.yml` on push to `main`.
 - App run: `cd app && flutter run`
 
 ## Checks before PR
+- `pytest` and `flutter test` pass (CI runs both, plus `flutter analyze --no-fatal-infos`).
 - `flutter analyze` clean (the `material.dart` deprecation info from Flutter
   3.50 is expected).
 - Agent starts and `/panel/`, `/settings/`, `/api/*` respond.
