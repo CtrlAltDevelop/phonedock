@@ -21,6 +21,20 @@ async def test_panel_settings_and_shared_assets_are_served(client):
     assert (await client.get("/panel/app.js")).status == 200
 
 
+async def test_panel_is_installable_as_a_fullscreen_web_app(client):
+    html = await (await client.get("/panel/")).text()
+    assert 'rel="manifest"' in html
+    assert 'name="apple-mobile-web-app-capable"' in html
+    assert 'rel="apple-touch-icon"' in html
+
+    manifest = await (await client.get("/panel/manifest.json")).json()
+    assert manifest["display"] == "fullscreen"
+    assert manifest["start_url"] == "/panel/"
+    for icon in manifest["icons"]:
+        assert (await client.get("/panel/" + icon["src"])).status == 200
+    assert (await client.get("/panel/icon-180.png")).status == 200
+
+
 async def test_pair_returns_credentials_and_lists_device_unapproved(client):
     paired = await pair(client)
 
