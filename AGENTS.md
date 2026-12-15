@@ -56,10 +56,9 @@ attribution).
   git-ignored; check with `git check-ignore -v` before any commit.
 - `app/android/app/build.gradle.kts` signs with `android/key.properties` when
   it exists, else with the debug key, so local and PR builds need no secrets.
-- To create or replace the key with a password you choose, run
-  `scripts/new-upload-key.sh` (add `--force` to replace; the old `.jks` is kept).
-  It prompts silently for a store password and a separate key password (JKS,
-  since PKCS12 cannot hold two), writes `key.properties` and sets the four
-  secrets.
+- To create or replace the key, run the shared script from `ci-workflows`
+  (separate store and key passwords, typed silently; it writes `key.properties`
+  and sets the four secrets; `--force` keeps the old `.jks`):
+  `~/GitHub/ci-workflows/scripts/android-upload-key.sh --project . --android-dir app/android --force`
 - Losing the upload key means future releases cannot update installed apps.
   Keep a backup of the `.jks` and its passwords outside GitHub.
