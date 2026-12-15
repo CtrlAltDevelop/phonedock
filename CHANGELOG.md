@@ -21,6 +21,10 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - The supported iOS floor is documented as 15, matching the project's deployment target.
+- Updated dependencies: `actions/setup-node` 7, `actions/download-artifact` 8,
+  `actions/configure-pages` 6, `actions/upload-pages-artifact` 5,
+  `actions/deploy-pages` 5, and the agent's test tools `pytest` 9.2,
+  `pytest-asyncio` 1.5 and `pytest-cov` 7.1.
 
 ## [0.1.1] — 2026-12-15
 
