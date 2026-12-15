@@ -27,3 +27,5 @@ app/android/app/*.jks
 app/android/app/*.keystore
 *.jks
 *.keystore
+
+.idea/
